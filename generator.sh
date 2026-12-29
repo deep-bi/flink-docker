@@ -15,16 +15,16 @@ function generateDockerfile {
     java_version=$6
     source_variant=$7
 
-    # Pin base images by digest so a rebuild uses the validated base image.
-    # Update a digest deliberately to pick up new Java or Ubuntu fixes.
+    # Update each Temurin release tag and multi-platform index digest together.
+    local java_release base_digest
     case "$java_version" in
-        8)  base_digest="sha256:39e88709ef8f55a5d0f5440644a8b202df71495da7a8276945cde80a19969e74" ;;
-        11) base_digest="sha256:89de345dad2c8d1049b3239536789c510dc0477fb021a4dd78c4a83202b604bb" ;;
-        17) base_digest="sha256:5a08413e590b6e5a47435cd77447bd965c76317a627dcc9b8239a43db5bde096" ;;
-        21) base_digest="sha256:c49679030e6d840bd2ec87f6f0fe4bef44f788db4b80128c2b09f71563aa1a7f" ;;
+        8)  java_release="8u514-b01"; base_digest="sha256:39e88709ef8f55a5d0f5440644a8b202df71495da7a8276945cde80a19969e74" ;;
+        11) java_release="11.0.33.1_1"; base_digest="sha256:89de345dad2c8d1049b3239536789c510dc0477fb021a4dd78c4a83202b604bb" ;;
+        17) java_release="17.0.21.1_2"; base_digest="sha256:5a08413e590b6e5a47435cd77447bd965c76317a627dcc9b8239a43db5bde096" ;;
+        21) java_release="21.0.13.1_2"; base_digest="sha256:c49679030e6d840bd2ec87f6f0fe4bef44f788db4b80128c2b09f71563aa1a7f" ;;
         *)  echo "ERROR: no pinned base image digest for Java ${java_version}" >&2; exit 1 ;;
     esac
-    from_docker_image="eclipse-temurin:${java_version}-jre-jammy@${base_digest}"
+    from_docker_image="eclipse-temurin:${java_release}-jre-jammy@${base_digest}"
 
     cp docker-entrypoint.sh "$dir/docker-entrypoint.sh"
 

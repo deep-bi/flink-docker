@@ -18,24 +18,23 @@
 
 FROM %%FROM_IMAGE%%
 
-# Install dependencies
-RUN set -ex; \
-  apt-get update; \
-  apt-get -y install --only-upgrade \
-    libc6=2.35-0ubuntu3.19 libc-bin=2.35-0ubuntu3.19 locales=2.35-0ubuntu3.19 \
-    openssl=3.0.2-0ubuntu1.31 libssl3=3.0.2-0ubuntu1.31 \
-    libgssapi-krb5-2=1.19.2-2ubuntu0.12 libk5crypto3=1.19.2-2ubuntu0.12 \
-    libkrb5-3=1.19.2-2ubuntu0.12 libkrb5support0=1.19.2-2ubuntu0.12 \
-    libsqlite3-0=3.37.2-2ubuntu0.10 \
-    libexpat1=2.4.7-1ubuntu0.13 \
-    perl-base=5.34.0-3ubuntu1.13 \
-    libsasl2-2=2.1.27+dfsg2-3ubuntu1.4 libsasl2-modules-db=2.1.27+dfsg2-3ubuntu1.4 \
-    login=1:4.8.1-2ubuntu2.3 passwd=1:4.8.1-2ubuntu2.3 \
-    libncurses6=6.3-2ubuntu0.4 libncursesw6=6.3-2ubuntu0.4 libtinfo6=6.3-2ubuntu0.4 \
-    ncurses-base=6.3-2ubuntu0.4 ncurses-bin=6.3-2ubuntu0.4 \
-    wget=1.21.2-2ubuntu1.6; \
-  apt-get -y install gpg libsnappy1v5 gettext-base libjemalloc-dev; \
-  rm -rf /var/lib/apt/lists/*
+# Keep all build-time APT requests on one dated Ubuntu archive.
+ARG UBUNTU_SNAPSHOT=20261229T000000Z
+RUN set -eu; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    repo="https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/"; \
+    for suite in jammy jammy-updates jammy-security; do \
+        echo "deb $repo $suite main restricted universe multiverse"; \
+    done > /tmp/ubuntu.list; \
+    snapshot_apt() { \
+        apt-get -o Dir::Etc::SourceList=/tmp/ubuntu.list \
+                -o Dir::Etc::SourceParts=- "$@"; \
+    }; \
+    snapshot_apt --error-on=any update; \
+    snapshot_apt -y upgrade; \
+    snapshot_apt -y install gpg libsnappy1v5 gettext-base libjemalloc-dev; \
+    rm -f /tmp/ubuntu.list; \
+    rm -rf /var/lib/apt/lists/*
 
 # Grab gosu for easy step-down from root
 ENV GOSU_VERSION 1.11
